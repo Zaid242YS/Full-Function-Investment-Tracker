@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aura Wealth Tracker</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #12121a;
+            --card-bg: #1c1c28;
+            --border-color: #2e2e42;
+            --text-main: #e2e2e2;
+            --text-muted: #8b8b9f;
+            --accent-teal: #00d2d3;
+            --accent-pink: #ff9ff3;
+            --accent-green: #1dd1a1;
+            --accent-red: #ff6b6b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding-top: 20px;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #ffffff;
+            text-shadow: 0 0 10px rgba(0, 210, 211, 0.3);
+        }
+
+        header p {
+            color: var(--accent-pink);
+            font-size: 0.9rem;
+            margin-top: 5px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        /* Action Buttons Styling */
+        .action-panel {
+            text-align: center;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        button {
+            background-color: var(--card-bg);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 210, 211, 0.2);
+        }
+
+        #pdfBtn {
+            border-color: var(--accent-teal);
+            color: var(--accent-teal);
+        }
+
+        #pdfBtn:hover {
+            background-color: var(--accent-teal);
+            color: var(--bg-color);
+        }
+
+        #clearBtn {
+            border-color: var(--accent-pink);
+            color: var(--accent-pink);
+        }
+
+        #clearBtn:hover {
+            background-color: var(--accent-pink);
+            color: var(--bg-color);
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+            transition: opacity 0.5s ease;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-title {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            color: var(--text-main);
+            margin-bottom: 15px;
+            text-align: center;
+            letter-spacing: 1px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+
+        .span-2 { grid-column: span 2; }
+        .span-4 { grid-column: span 4; }
+
+        .chart-container {
+            position: relative;
+            flex-grow: 1;
+            min-height: 250px;
+            width: 100%;
+        }
+
+        .pie-container { min-height: 200px; }
+
+        .metrics-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+
+        .metric-box {
+            background-color: #242435;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid var(--border-color);
+        }
+
+        .metric-box h3 {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+
+        .metric-box .value {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .text-green { color: var(--accent-green); }
+        .text-red { color: var(--accent-red); }
+
+        .table-container { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { color: var(--text-muted); font-weight: 600; text-transform: uppercase; }
+        tr:hover { background-color: rgba(255, 255, 255, 0.03); }
+        .ticker { font-weight: 700; color: #fff; }
+
+        @media (max-width: 1024px) {
+            .dashboard-grid { grid-template-columns: repeat(2, 1fr); }
+            .span-4 { grid-column: span 2; }
+        }
+
+        @media (max-width: 600px) {
+            .dashboard-grid { grid-template-columns: 1fr; }
+            .span-2, .span-4 { grid-column: span 1; }
+            .action-panel { flex-direction: column; padding: 0 20px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <p>Real-Time Updates | Comprehensive Analytics</p>
+        <h1>Aura Wealth Tracker</h1>
+    </header>
+
+    <div class="action-panel" data-html2canvas-ignore="true">
+        <button id="pdfBtn">⬇ Export PDF Report</button>
+        <button id="clearBtn">✖ Clear Screen</button>
+    </div>
+
+    <div id="contentToPrint">
+        <div class="dashboard-grid" id="mainDashboard">
+            
+            <div class="card span-2">
+                <div class="card-title">Portfolio Performance</div>
+                <div class="chart-container">
+                    <canvas id="performanceChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Key Metrics</div>
+                <div class="metrics-container">
+                    <div class="metric-box">
+                        <h3>Current Balance</h3>
+                        <div class="value">$22,988.00</div>
+                    </div>
+                    <div class="metric-box">
+                        <h3>Total Value Increase</h3>
+                        <div class="value text-green">+$12,521.00</div>
+                    </div>
+                    <div class="metric-box">
+                        <h3>Total Value Decrease</h3>
+                        <div class="value text-red">-$7,533.00</div>
+                    </div>
+                    <div class="metric-box">
+                        <h3>Current ROI</h3>
+                        <div class="value text-green">▲ 27.71%</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Monthly P&L</div>
+                <div class="chart-container">
+                    <canvas id="monthlyChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Sector Allocation</div>
+                <div class="chart-container pie-container">
+                    <canvas id="sectorChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Type Allocation</div>
+                <div class="chart-container pie-container">
+                    <canvas id="typeChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Cap Size Allocation</div>
+                <div class="chart-container pie-container">
+                    <canvas id="capChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Today's Summary</div>
+                <div class="metrics-container" style="margin-top:20px;">
+                    <div class="metric-box" style="padding: 30px 15px;">
+                        <h3>Date</h3>
+                        <div class="value" style="font-size: 1.2rem; color: var(--accent-teal);">12 March 2026</div>
+                    </div>
+                    <div class="metric-box" style="padding: 30px 15px;">
+                        <h3>Transactions</h3>
+                        <div class="value">35</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card span-4">
+                <div class="card-title">Stock Watchlist</div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Ticker</th>
+                                <th>Company</th>
+                                <th>Price</th>
+                                <th>Change ($)</th>
+                                <th>Change (%)</th>
+                                <th>52W High</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="ticker">AAPL</td>
+                                <td>Apple Inc.</td>
+                                <td>$185.92</td>
+                                <td class="text-green">+$2.31</td>
+                                <td class="text-green">+1.25%</td>
+                                <td>$198.23</td>
+                            </tr>
+                            <tr>
+                                <td class="ticker">TSLA</td>
+                                <td>Tesla, Inc.</td>
+                                <td>$212.45</td>
+                                <td class="text-red">-$4.12</td>
+                                <td class="text-red">-1.90%</td>
+                                <td>$299.29</td>
+                            </tr>
+                            <tr>
+                                <td class="ticker">MSFT</td>
+                                <td>Microsoft Corp.</td>
+                                <td>$410.22</td>
+                                <td class="text-green">+$5.67</td>
+                                <td class="text-green">+1.40%</td>
+                                <td>$420.82</td>
+                            </tr>
+                            <tr>
+                                <td class="ticker">NVDA</td>
+                                <td>NVIDIA Corp.</td>
+                                <td>$892.10</td>
+                                <td class="text-green">+$15.20</td>
+                                <td class="text-green">+1.73%</td>
+                                <td>$974.00</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- BUTTON FUNCTIONALITY ---
+        
+        // PDF Generation Event Listener
+        document.getElementById('pdfBtn').addEventListener('click', function() {
+            // Target the dashboard elements to capture
+            const element = document.getElementById('contentToPrint');
+            
+            // html2pdf settings for high quality landscape layout
+            const opt = {
+                margin:       0.3,
+                filename:     'Aura_Wealth_Report.pdf',
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true, backgroundColor: '#12121a' },
+                jsPDF:        { unit: 'in', format: 'tabloid', orientation: 'landscape' }
+            };
+
+            // Change button text to show loading
+            const originalText = this.innerHTML;
+            this.innerHTML = "⏳ Generating...";
+            
+            html2pdf().set(opt).from(element).save().then(() => {
+                this.innerHTML = originalText;
+            });
+        });
+
+        // Clear Screen Event Listener
+        document.getElementById('clearBtn').addEventListener('click', function() {
+            const dashboard = document.getElementById('mainDashboard');
+            // Replaces the inner HTML with a message
+            dashboard.style.display = 'block'; // Remove grid layout to center text
+            dashboard.innerHTML = `
+                <div style="text-align: center; padding: 100px 20px;">
+                    <h2 style="color: var(--accent-pink); margin-bottom: 10px;">Screen Cleared</h2>
+                    <p style="color: var(--text-muted);">Please refresh the page to reload your financial data.</p>
+                </div>
+            `;
+        });
+
+        // --- CHART GENERATION (Same as before) ---
+        Chart.defaults.color = '#8b8b9f';
+        Chart.defaults.font.family = 'Inter';
+        Chart.defaults.plugins.legend.labels.color = '#e2e2e2';
+        const gridColor = '#2e2e42';
+
+        const ctxPerf = document.getElementById('performanceChart').getContext('2d');
+        let gradient = ctxPerf.createLinearGradient(0, 0, 0, 400);
+        gradient.addColorStop(0, 'rgba(0, 210, 211, 0.5)');
+        gradient.addColorStop(1, 'rgba(0, 210, 211, 0.0)');
+
+        new Chart(ctxPerf, {
+            type: 'line',
+            data: {
+                labels: ['Jan', 'Mar', 'May', 'Jul', 'Sep', 'Nov', 'Jan', 'Mar'],
+                datasets: [{
+                    label: 'Portfolio Value ($)',
+                    data: [50000, 55000, 53000, 68000, 62000, 85000, 78000, 92000],
+                    borderColor: '#00d2d3',
+                    backgroundColor: gradient,
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 0,
+                    pointHoverRadius: 6
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, scales: { x: { grid: { color: gridColor, drawBorder: false } }, y: { grid: { color: gridColor, drawBorder: false } } }, plugins: { legend: { display: false } } }
+        });
+
+        const ctxMonthly = document.getElementById('monthlyChart').getContext('2d');
+        new Chart(ctxMonthly, {
+            type: 'bar',
+            data: {
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                datasets: [{ label: 'Increases', data: [5000, 2000, 8000, 3000, 6000, 4500], backgroundColor: '#00d2d3' }, { label: 'Decreases', data: [-1500, -3000, -500, -4000, -1000, -2500], backgroundColor: '#ff9ff3' }]
+            },
+            options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { grid: { color: gridColor }, stacked: true }, y: { grid: { color: gridColor }, stacked: true } }, plugins: { legend: { position: 'top', labels: { boxWidth: 12 } } } }
+        });
+
+        const pieColors = ['#00d2d3', '#ff9ff3', '#feca57', '#9b59b6', '#48dbfb'];
+
+        new Chart(document.getElementById('sectorChart'), {
+            type: 'doughnut', data: { labels: ['Tech', 'Health', 'Finance', 'Real Estate', 'Materials'], datasets: [{ data: [40, 20, 15, 15, 10], backgroundColor: pieColors, borderWidth: 0 }] }, options
